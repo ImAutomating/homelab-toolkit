@@ -17,7 +17,7 @@ apt_refresh() {
         return 0
     fi
     require_root || return 1
-    confirm 'Refresh APT package indexes? No packages will be installed.' || { say 'Cancelled.'; return 1; }
+    say 'Refreshing APT package indexes (no packages will be installed).'
     start_log || return 1
     logged apt-get -o APT::Update::Error-Mode=any update
 }
@@ -30,7 +30,7 @@ apt_check() {
 
 apt_upgrade() {
     require_apt || return 1
-    local -a command=(apt-get --no-remove)
+    local -a command=(apt-get --no-remove --assume-yes -o Dpkg::Options::=--force-confold)
     if (( $# )); then command+=(--only-upgrade install "$@"); else command+=(upgrade); fi
     if (( DRY_RUN )); then
         heading 'Dry run — cached APT plan'
@@ -38,15 +38,21 @@ apt_upgrade() {
         return $?
     fi
     require_root || return 1
+    require_interactive || return 1
     warn 'Package updates may restart services or require a reboot. Verify recoverable backups first.'
     preflight || return 1
     # Refuse to upgrade if any index fetch failed.
     apt_refresh || return 1
     heading 'Proposed APT changes'
     apt_plan "$@" || { fail 'APT simulation failed. No package installation attempted.'; return 1; }
-    confirm 'Apply the displayed package upgrade? APT may prompt again.' || { say 'Cancelled.'; return 1; }
-    # Keep APT interactive; no -y, no force flags, no automatic reboot.
-    logged "${command[@]}" || { fail 'Package operation failed. Inspect APT output and logs before retrying.'; return 1; }
+    say 'The normal APT confirmation will be handled automatically. Modified configuration files will be kept.'
+    confirm 'Apply the displayed package upgrade?' || { say 'Cancelled. No packages installed.'; return 1; }
+    # The single explicit confirmation authorises only this operation. Use the
+    # noninteractive Debian frontend; preserve modified dpkg/ucf config files.
+    # needrestart list-only mode avoids extra needrestart prompts/restarts;
+    # individual packages can still restart services in their maintainer scripts.
+    DEBIAN_FRONTEND=noninteractive UCF_FORCE_CONFFOLD=1 NEEDRESTART_MODE=l \
+        logged "${command[@]}" || { fail 'Package operation failed. Inspect APT output and logs before retrying.'; return 1; }
     heading 'Package upgrade complete'
     health
 }

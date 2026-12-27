@@ -15,9 +15,13 @@ fail() { printf 'Error: %s\n' "$*" >&2; return 1; }
 has() { command -v "$1" >/dev/null 2>&1; }
 heading() { printf '\n%s%s%s\n' "$ACCENT" "$*" "$RESET"; }
 
+require_interactive() {
+    [[ -t 0 ]] || fail 'Package installation requires an interactive terminal for confirmation.'
+}
+
 confirm() {
     local answer
-    if [[ ! -t 0 ]]; then fail 'Changes require an interactive terminal.'; return 1; fi
+    require_interactive || return 1
     printf '%s [y/N] ' "$1"
     IFS= read -r answer || return 1
     [[ "$answer" == y || "$answer" == Y || "$answer" == yes || "$answer" == YES ]]

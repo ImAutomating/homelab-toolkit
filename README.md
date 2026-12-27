@@ -4,7 +4,7 @@
 
 A modular, interactive Linux maintenance utility for homelabs and small servers. One command opens a maintenance menu, finds installed applications and helps you review package updates before applying them.
 
-**Status: 0.1.0-alpha.1 — development preview.** Test on a disposable VM or snapshot-backed non-production system first. No production compatibility is claimed yet.
+**Status: 0.1.0-alpha.2 — development preview.** Test on a disposable VM or snapshot-backed non-production system first. No production compatibility is claimed yet.
 
 ## Getting started
 
@@ -39,7 +39,7 @@ Use `sudo homelab` when you intend to apply an update. The project does not requ
 
 ```text
 HOMELAB TOOLKIT
-By Automating | v0.1.0-alpha.1
+By Automating | v0.1.0-alpha.2
 ────────────────────────────────────────
 [1] Check available system updates
 [2] Refresh package indexes
@@ -60,10 +60,10 @@ By Automating | v0.1.0-alpha.1
 |---|---|
 | `homelab` | Interactive menu |
 | `homelab check` | Simulate safe APT upgrades (cached indexes) |
-| `sudo homelab refresh` | Confirm and refresh APT indexes |
+| `sudo homelab refresh` | Refresh APT indexes (no package installation) |
 | `homelab detect` | Discover known application signatures |
 | `homelab update system --dry-run` | Preview system upgrades without refreshing indexes |
-| `sudo homelab update system` | Check, refresh, simulate, confirm, then upgrade |
+| `sudo homelab update system` | Check, refresh, simulate, confirm once, then upgrade |
 | `homelab update app cloudflared --dry-run` | Preview a selected APT-managed app |
 | `sudo homelab update app cloudflared` | Upgrade its detected installed package(s) |
 | `homelab docker` | Read-only container inventory |
@@ -72,7 +72,7 @@ By Automating | v0.1.0-alpha.1
 | `homelab self-update` | Reviewed standalone bundle update instructions |
 | `homelab version` | Installed version |
 
-Dry-run does not refresh APT indexes, write maintenance logs or install packages. Its results depend on local cached metadata and may differ from a later real update. The OS and installed packages may change between planning and execution. Always review APT's own prompts.
+Dry-run does not refresh APT indexes, write maintenance logs or install packages. Its results depend on local cached metadata and may differ from a later real update. The OS and installed packages may change between planning and execution. Review the toolkit’s APT plan before confirming. APT may recalculate the plan if the host changes in the meantime.
 
 ## Compatibility
 
@@ -93,8 +93,9 @@ System-wide APT upgrades may still upgrade installed database and application pa
 ## Safety
 
 - No automatic dist-upgrade, package removals, OS release upgrade, reboot, cleanup or container replacement.
-- Root and interactive confirmation are required for changes; the default is cancel.
+- System/application package installation requires root and one interactive confirmation after refresh and simulation; the default is cancel. Index-only refresh is explicit but does not prompt.
 - APT update requires successful index refresh and simulation before installation.
+- Following approval, APT assumes yes for the approved operation, preserves locally modified dpkg/ucf configuration, and uses a noninteractive debconf frontend. The needrestart hook lists outstanding service restarts rather than prompting for them. Other maintainer scripts may still restart services or request input; no blanket unattended-update mode is provided.
 - Package operation exit status is recorded in private logs in `/var/log/homelab-toolkit`. APT's full output is not captured by these logs.
 - Basic disk space and package consistency checks are not a substitute for backups.
 - No automated rollback, backup, automatic remote self-update or multi-host orchestration in this alpha.

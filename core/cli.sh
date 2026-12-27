@@ -7,7 +7,7 @@ Usage: homelab [--dry-run] [command]
 
   menu                 Interactive maintenance menu (default)
   check                Simulate system updates using cached APT indexes
-  refresh              Refresh APT indexes (root, confirmation)
+  refresh              Refresh APT indexes (root; no packages installed)
   detect               Detect known applications
   update system        Refresh, simulate and apply safe APT upgrades
   update app <id>      Upgrade detected APT-managed application packages

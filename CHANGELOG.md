@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.0-alpha.2 — 2026-12-27
+
+- One confirmation per system or targeted application package upgrade, after refreshing indexes and displaying the proposed changes.
+- APT no longer repeats the yes/no prompt for a confirmed update; preserves modified configuration files and uses a noninteractive frontend.
+- Explicit metadata refresh no longer requires extra confirmation.
+- Needrestart lists outstanding service restarts instead of prompting for them; no automatic reboot.
+- Regression coverage for cancellation, one-confirmation system and application updates, noninteractive execution and error handling.
+
 ## 0.1.0-alpha.1 — 2026-12-27
 
 - Initial interactive maintenance menu and direct commands.
