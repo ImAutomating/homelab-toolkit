@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.0-alpha.4 — 2026-12-27
+
+- Added a dedicated System Maintenance submenu with package index refresh, standard upgrade, full upgrade, autoremove, autoclean, cached check, reboot status and explicitly confirmed reboot.
+- Standard upgrade now allows new dependencies (such as new kernels) without allowing package removals.
+- Full upgrade and autoremove explicitly warn about removals and only run after reviewing the plan and confirming once.
+- Revalidate APT plans after confirmation, aborting if the plan changes.
+- Added dry-run and regression coverage for all new options, including reboot cancellation.
+- No operating system release upgrades; no cPanel launcher change.
+
 ## 0.1.0-alpha.3 — 2026-12-27
 
 - cPanel now serves a permanent launcher; each invocation fetches the public GitHub main snapshot.

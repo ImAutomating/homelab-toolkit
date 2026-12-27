@@ -1,12 +1,16 @@
 # shellcheck shell=bash
-# APT upgrade deliberately avoids dist-upgrade/full-upgrade and package removal.
-# --dry-run and check use the currently cached metadata, without refresh.
-apt_plan() {
+# --dry-run and check use cached APT metadata, without refresh.
+apt_simulate() {
     require_apt || return 1
+    LC_ALL=C apt-get -s "$@"
+}
+
+apt_plan() {
     if (( $# )); then
-        LC_ALL=C apt-get -s --no-remove --only-upgrade install "$@"
+        apt_simulate --no-remove --only-upgrade install "$@"
     else
-        LC_ALL=C apt-get -s --no-remove upgrade
+        # Equivalent to apt upgrade: new dependencies are allowed, removals are not.
+        apt_simulate --no-remove --with-new-pkgs upgrade
     fi
 }
 
@@ -28,31 +32,98 @@ apt_check() {
     apt_plan "$@"
 }
 
-apt_upgrade() {
+# All package-changing actions share the same validated plan and one approval.
+# Callers supply package names only through the fixed installed-app registry.
+apt_maintain() {
+    local action="$1" plan fresh_plan prompt completion needs_refresh=0
+    local -a args=() apply_opts=(
+        --assume-yes
+        -o Dpkg::Options::=--force-confold
+        -o APT::Get::allow-remove-essential=false
+        -o APT::Get::allow-downgrades=false
+        -o APT::Get::allow-change-held-packages=false
+    )
+    shift
     require_apt || return 1
-    local -a command=(apt-get --no-remove --assume-yes -o Dpkg::Options::=--force-confold)
-    if (( $# )); then command+=(--only-upgrade install "$@"); else command+=(upgrade); fi
+    case "$action" in
+        upgrade)
+            (( $# == 0 )) || return 2
+            args=(--no-remove --with-new-pkgs upgrade)
+            needs_refresh=1
+            prompt='Apply the displayed package upgrade? New dependencies may be installed; removals are blocked.'
+            completion='Package upgrade complete';;
+        app)
+            (( $# > 0 )) || return 2
+            args=(--no-remove --only-upgrade install "$@")
+            needs_refresh=1
+            prompt='Apply the displayed application package upgrade?'
+            completion='Application package upgrade complete';;
+        full-upgrade)
+            (( $# == 0 )) || return 2
+            args=(dist-upgrade)
+            needs_refresh=1
+            warn 'Full upgrade may install or REMOVE packages. Review the complete plan, check backups and ensure console access.'
+            prompt='Apply FULL UPGRADE, including any displayed package removals?'
+            completion='Full package upgrade complete';;
+        autoremove)
+            (( $# == 0 )) || return 2
+            args=(autoremove)
+            warn 'Autoremove will uninstall packages APT considers no longer needed. Verify every listed removal.'
+            prompt='Remove the displayed unused packages?'
+            completion='Unused package cleanup complete';;
+        autoclean)
+            (( $# == 0 )) || return 2
+            args=(autoclean)
+            apply_opts=(--assume-yes)
+            prompt='Remove the displayed obsolete cached package files? No installed packages will be uninstalled.'
+            completion='Obsolete package cache cleanup complete';;
+        *) fail 'Unsupported APT maintenance action.'; return 2;;
+    esac
+
     if (( DRY_RUN )); then
         heading 'Dry run — cached APT plan'
-        apt_plan "$@"
+        apt_simulate "${args[@]}"
         return $?
     fi
     require_root || return 1
     require_interactive || return 1
-    warn 'Package updates may restart services or require a reboot. Verify recoverable backups first.'
-    preflight || return 1
-    # Refuse to upgrade if any index fetch failed.
-    apt_refresh || return 1
+    if (( needs_refresh )); then
+        warn 'Package updates may restart services or require a reboot. Verify recoverable backups first.'
+        preflight || return 1
+        # Refuse to upgrade if any index fetch failed.
+        apt_refresh || return 1
+    elif [[ "$action" == autoremove ]]; then
+        package_preflight || return 1
+    fi
+
     heading 'Proposed APT changes'
-    apt_plan "$@" || { fail 'APT simulation failed. No package installation attempted.'; return 1; }
-    say 'The normal APT confirmation will be handled automatically. Modified configuration files will be kept.'
-    confirm 'Apply the displayed package upgrade?' || { say 'Cancelled. No packages installed.'; return 1; }
-    # The single explicit confirmation authorises only this operation. Use the
-    # noninteractive Debian frontend; preserve modified dpkg/ucf config files.
-    # needrestart list-only mode avoids extra needrestart prompts/restarts;
-    # individual packages can still restart services in their maintainer scripts.
+    plan="$(apt_simulate "${args[@]}")" || { fail 'APT simulation failed. No changes applied.'; return 1; }
+    say "$plan"
+    if [[ "$action" != autoclean ]]; then
+        say 'Normal APT prompts will be handled automatically; modified configuration files will be kept.'
+    fi
+    confirm "$prompt" || { say 'Cancelled. No package or cache changes applied.'; return 1; }
+    # Recheck the plan after approval. There is still a small race between
+    # simulation and APT acquiring its own locks; APT retains its native safeguards.
+    fresh_plan="$(apt_simulate "${args[@]}")" || { fail 'Could not revalidate the APT plan. No changes applied.'; return 1; }
+    if [[ "$plan" != "$fresh_plan" ]]; then
+        fail 'APT plan changed after approval. Review a new plan before retrying.'
+        return 1
+    fi
+    if (( ! needs_refresh )); then start_log || return 1; fi
+
+    # The single confirmation authorises only this operation. Noninteractive
+    # debconf and needrestart list-only mode suppress ordinary repeat prompts.
     DEBIAN_FRONTEND=noninteractive UCF_FORCE_CONFFOLD=1 NEEDRESTART_MODE=l \
-        logged "${command[@]}" || { fail 'Package operation failed. Inspect APT output and logs before retrying.'; return 1; }
-    heading 'Package upgrade complete'
-    health
+        logged apt-get "${apply_opts[@]}" "${args[@]}" ||
+        { fail 'APT operation failed. Inspect its output and logs before retrying.'; return 1; }
+    heading "$completion"
+    if [[ "$action" != autoclean ]]; then health; fi
 }
+
+apt_upgrade() {
+    if (( $# )); then apt_maintain app "$@"; else apt_maintain upgrade; fi
+}
+apt_full_upgrade() { apt_maintain full-upgrade; }
+apt_autoremove() { apt_maintain autoremove; }
+apt_autoclean() { apt_maintain autoclean; }

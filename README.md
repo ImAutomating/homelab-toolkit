@@ -4,7 +4,7 @@
 
 A modular, interactive Linux maintenance utility for homelabs and small servers. One command opens a maintenance menu, finds installed applications and helps you review package updates before applying them.
 
-**Status: 0.1.0-alpha.3 — development preview.** Test on a disposable VM or snapshot-backed non-production system first. No production compatibility is claimed yet.
+**Status: 0.1.0-alpha.4 — development preview.** Test on a disposable VM or snapshot-backed non-production system first. No production compatibility is claimed yet.
 
 ## Getting started
 
@@ -47,20 +47,39 @@ Use `sudo homelab` when you intend to apply an update. The project does not requ
 
 ```text
 HOMELAB TOOLKIT
-By Automating | v0.1.0-alpha.3
+By Automating | v0.1.0-alpha.4
 ────────────────────────────────────────
-[1] Check available system updates
-[2] Refresh package indexes
-[3] Update system packages
-[4] Detect and update applications
-[5] Docker container inventory
-[6] System health and diagnostics
-[7] Maintenance logs
-[8] Toolkit update information
-[9] Toggle dry-run mode
+[1] System maintenance
+[2] Detect and update applications
+[3] Docker container inventory
+[4] System health and diagnostics
+[5] Maintenance logs
+[6] Toolkit update information
+[7] Toggle dry-run mode
 [0] Exit
 ────────────────────────────────────────
 ```
+
+### System Maintenance
+
+```text
+[1] Refresh package indexes
+[2] Upgrade packages (including new dependencies)
+[3] Full package upgrade (may remove packages)
+[4] Remove unused packages (autoremove)
+[5] Clean obsolete package cache (autoclean)
+[6] Check reboot requirement
+[7] Reboot system
+[8] Check available system updates (cached)
+[0] Return to main menu
+```
+
+Standard upgrade permits new package dependencies without removing installed
+packages. Full upgrade uses APT's dist-upgrade operation **within the existing
+OS**, which may remove packages. It does not change repositories or upgrade
+the distribution release. Do not use an unattended full-upgrade or autoremove
+on a production server: review each proposed removal, verify backups, and
+ensure that console access is available. Reboot is a separate explicit action.
 
 ## Commands
 
@@ -70,8 +89,17 @@ By Automating | v0.1.0-alpha.3
 | `homelab check` | Simulate safe APT upgrades (cached indexes) |
 | `sudo homelab refresh` | Refresh APT indexes (no package installation) |
 | `homelab detect` | Discover known application signatures |
-| `homelab update system --dry-run` | Preview system upgrades without refreshing indexes |
+| `homelab update system --dry-run` | Preview package upgrades including new dependencies, without removals |
 | `sudo homelab update system` | Check, refresh, simulate, confirm once, then upgrade |
+| `homelab system` | Open the System Maintenance submenu |
+| `homelab system check` | Cached standard upgrade plan |
+| `sudo homelab system refresh` | Refresh package metadata |
+| `sudo homelab system upgrade` | Same as update system; no package removals |
+| `sudo homelab system full-upgrade` | Full package upgrade; may remove packages |
+| `sudo homelab system autoremove` | Preview, confirm and remove unused packages |
+| `sudo homelab system autoclean` | Preview, confirm and clean obsolete package cache |
+| `homelab system reboot-status` | Check the OS reboot-required marker |
+| `sudo homelab system reboot` | Explicit reboot confirmation; supported systemd host only |
 | `homelab update app cloudflared --dry-run` | Preview a selected APT-managed app |
 | `sudo homelab update app cloudflared` | Upgrade its detected installed package(s) |
 | `homelab docker` | Read-only container inventory |
@@ -80,7 +108,7 @@ By Automating | v0.1.0-alpha.3
 | `homelab self-update` | Reviewed standalone bundle update instructions |
 | `homelab version` | Installed version |
 
-Dry-run does not refresh APT indexes, write maintenance logs or install packages. Its results depend on local cached metadata and may differ from a later real update. The OS and installed packages may change between planning and execution. Review the toolkit’s APT plan before confirming. APT may recalculate the plan if the host changes in the meantime.
+Dry-run does not refresh APT indexes, write maintenance logs, install or remove packages, clean cached packages or reboot the system. Its results depend on local cached metadata and may differ from a later real update. The OS and installed packages may change between planning and execution. Review the toolkit’s APT plan before confirming. The plan is simulated again after confirmation and the operation is cancelled if the output changes. APT may still recalculate the plan if the host changes between revalidation and execution.
 
 ## Compatibility
 
@@ -100,8 +128,10 @@ System-wide APT upgrades may still upgrade installed database and application pa
 
 ## Safety
 
-- No automatic dist-upgrade, package removals, OS release upgrade, reboot, cleanup or container replacement.
-- System/application package installation requires root and one interactive confirmation after refresh and simulation; the default is cancel. Index-only refresh is explicit but does not prompt.
+- No OS release upgrades or automatic full upgrades, package removals, cleanup, reboots or container replacement. Full upgrade and autoremove are separate explicit operations; standard package upgrade and app update use APT's no-removal flag.
+- APT safety flags disallow essential package removals, downgrades and held-package changes during installation; do not override these to force an upgrade.
+- The reboot-required marker check is informational, not a guarantee on distributions that do not set that marker. Explicit reboot is blocked on unsupported hosts (including Proxmox) and requires confirmation.
+- Package changes and cache cleanup require root and one interactive confirmation after simulation; the default is cancel. Index-only refresh is explicit but does not prompt.
 - APT update requires successful index refresh and simulation before installation.
 - Following approval, APT assumes yes for the approved operation, preserves locally modified dpkg/ucf configuration, and uses a noninteractive debconf frontend. The needrestart hook lists outstanding service restarts rather than prompting for them. Other maintainer scripts may still restart services or request input; no blanket unattended-update mode is provided.
 - Package operation exit status is recorded in private logs in `/var/log/homelab-toolkit`. APT's full output is not captured by these logs.
