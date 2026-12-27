@@ -18,7 +18,7 @@ bash homelab.sh --dry-run
 
 The menu can be used without root for read-only functions. Docker inventory may require appropriate daemon access. To apply updates, run the reviewed source with root privileges from a trusted, root-controlled checkout. Never execute a writable or untrusted checkout as root.
 
-Build a standalone executable (Bash and standard Linux tools only):
+Build a standalone script (Bash and standard Linux tools only):
 
 ```bash
 bash scripts/build.sh
@@ -33,7 +33,7 @@ sudo install -o root -g root -m 0755 dist/homelab /usr/local/bin/homelab
 homelab
 ```
 
-Use `sudo homelab` when you intend to apply an update. The project does not require a daemon, agent, account or telemetry. There is no hosted one-line installer yet.
+Use `sudo homelab` when you intend to apply an update. The project does not require a daemon, agent, account or telemetry. The cPanel alpha distribution is packaged by CI; see [distribution and deployment](docs/DISTRIBUTION.md). The website must be updated with the reviewed bundle before its launch URL works.
 
 ## Menu
 

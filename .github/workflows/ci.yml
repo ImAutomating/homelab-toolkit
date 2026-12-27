@@ -17,3 +17,19 @@ jobs:
         run: bash tests/test.sh
       - name: Verify standalone bundle
         run: cd dist && sha256sum -c homelab.sha256
+      - name: Build and validate cPanel distribution
+        run: |
+          bash scripts/package-cpanel.sh
+          temp=$(mktemp -d)
+          trap 'rm -rf "$temp"' EXIT
+          unzip -q dist/Homelab-Toolkit-*-cPanel.zip -d "$temp"
+          (cd "$temp" && sha256sum -c homelab.sh.sha256)
+          bash -n "$temp/homelab.sh"
+          test "$(bash "$temp/homelab.sh" version)" = "$(cat VERSION)"
+      - name: Upload cPanel package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: homelab-toolkit-cpanel
+          path: dist/Homelab-Toolkit-*-cPanel.zip
+          if-no-files-found: error
+          retention-days: 30

@@ -8,7 +8,9 @@ mkdir -p dist
 tmp="$(mktemp dist/.homelab-XXXXXX)"
 trap 'rm -f -- "$tmp"' EXIT
 {
-    printf '#!/usr/bin/env bash\n# Homelab Toolkit by Automating | generated standalone bundle\nset -uo pipefail\nVERSION=%q\n' "$version"
+    printf '#!/usr/bin/env bash\n# Homelab Toolkit by Automating | generated standalone bundle\n'
+    sed 's/^/# /' LICENSE
+    printf '\nset -uo pipefail\nVERSION=%q\n' "$version"
     for file in core/common.sh core/health.sh modules/apt.sh modules/apps.sh core/cli.sh; do
         printf '\n# --- %s ---\n' "$file"
         cat "$file"

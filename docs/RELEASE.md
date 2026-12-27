@@ -1,6 +1,6 @@
 # Bundle distribution and self-update
 
-No remote bootstrap script is deployed in the alpha.
+The alpha is distributed as a standalone reviewed script rather than a bootstrap script. See [cPanel distribution](DISTRIBUTION.md) for deployment and verification.
 
 1. Review the source and choose a full commit SHA or a verified signed release.
 2. Run ShellCheck and mocked tests, and test in disposable real Ubuntu and Debian VMs.

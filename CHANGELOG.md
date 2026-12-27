@@ -8,3 +8,4 @@
 - Read-only container inventory, health checks and action logs.
 - Standalone bundle builder, checksum, CI and mocked regression tests.
 - Documentation for manual verified toolkit updates.
+- cPanel-ready standalone distribution with checksum and version metadata; CI generates a downloadable package.
