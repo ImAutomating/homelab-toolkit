@@ -1,2 +1,114 @@
-# homelab-toolkit
-Interactive, safety-first Linux homelab maintenance toolkit by Automating. Support: discord.gg/automating
+# Homelab Toolkit
+
+**By Automating** · [Discord support](https://discord.gg/automating) · [Automating](https://automating.pw)
+
+A modular, interactive Linux maintenance utility for homelabs and small servers. One command opens a maintenance menu, finds installed applications and helps you review package updates before applying them.
+
+**Status: 0.1.0-alpha.1 — development preview.** Test on a disposable VM or snapshot-backed non-production system first. No production compatibility is claimed yet.
+
+## Getting started
+
+Review the source in this repository before running it. Clone using an account authorised to access the private repository:
+
+```bash
+git clone https://github.com/ImAutomating/homelab-toolkit.git
+cd homelab-toolkit
+bash homelab.sh --dry-run
+```
+
+The menu can be used without root for read-only functions. Docker inventory may require appropriate daemon access. To apply updates, run the reviewed source with root privileges from a trusted, root-controlled checkout. Never execute a writable or untrusted checkout as root.
+
+Build a standalone executable (Bash and standard Linux tools only):
+
+```bash
+bash scripts/build.sh
+(cd dist && sha256sum -c homelab.sha256)
+bash dist/homelab --dry-run
+```
+
+After reviewing and verifying the bundle, install it as an ordinary root-owned command:
+
+```bash
+sudo install -o root -g root -m 0755 dist/homelab /usr/local/bin/homelab
+homelab
+```
+
+Use `sudo homelab` when you intend to apply an update. The project does not require a daemon, agent, account or telemetry. There is no hosted one-line installer yet.
+
+## Menu
+
+```text
+HOMELAB TOOLKIT
+By Automating | v0.1.0-alpha.1
+────────────────────────────────────────
+[1] Check available system updates
+[2] Refresh package indexes
+[3] Update system packages
+[4] Detect and update applications
+[5] Docker container inventory
+[6] System health and diagnostics
+[7] Maintenance logs
+[8] Toolkit update information
+[9] Toggle dry-run mode
+[0] Exit
+────────────────────────────────────────
+```
+
+## Commands
+
+| Command | Behaviour |
+|---|---|
+| `homelab` | Interactive menu |
+| `homelab check` | Simulate safe APT upgrades (cached indexes) |
+| `sudo homelab refresh` | Confirm and refresh APT indexes |
+| `homelab detect` | Discover known application signatures |
+| `homelab update system --dry-run` | Preview system upgrades without refreshing indexes |
+| `sudo homelab update system` | Check, refresh, simulate, confirm, then upgrade |
+| `homelab update app cloudflared --dry-run` | Preview a selected APT-managed app |
+| `sudo homelab update app cloudflared` | Upgrade its detected installed package(s) |
+| `homelab docker` | Read-only container inventory |
+| `homelab health` | Disk, memory, uptime, failed units and reboot recommendation |
+| `sudo homelab logs` | Private maintenance action/status logs |
+| `homelab self-update` | Reviewed standalone bundle update instructions |
+| `homelab version` | Installed version |
+
+Dry-run does not refresh APT indexes, write maintenance logs or install packages. Its results depend on local cached metadata and may differ from a later real update. The OS and installed packages may change between planning and execution. Always review APT's own prompts.
+
+## Compatibility
+
+Detection supports standard installation paths, package names and Docker image signatures; it is best-effort. A detected application is not necessarily eligible for automatic updates.
+
+| Platform/application | Alpha support |
+|---|---|
+| Ubuntu, Debian | Conservative APT upgrade and cached simulation |
+| Proxmox VE | Host health only; APT changes blocked |
+| Docker Engine, Compose plugin | Installed APT packages only; container inventory |
+| Cloudflared, Nginx, Redis, Tailscale | Installed supported APT packages only |
+| MariaDB / MySQL | Detection only for explicit application updates |
+| Pterodactyl Panel / Wings | Detection only |
+| Nextcloud AIO, Immich, Vaultwarden, Uptime Kuma, Zipline, Portainer | Detection only; use vendor-specific update procedures |
+
+System-wide APT upgrades may still upgrade installed database and application packages managed by APT. Upgrading software can interrupt services even without a reboot. Make sure you have tested backups and a maintenance window.
+
+## Safety
+
+- No automatic dist-upgrade, package removals, OS release upgrade, reboot, cleanup or container replacement.
+- Root and interactive confirmation are required for changes; the default is cancel.
+- APT update requires successful index refresh and simulation before installation.
+- Package operation exit status is recorded in private logs in `/var/log/homelab-toolkit`. APT's full output is not captured by these logs.
+- Basic disk space and package consistency checks are not a substitute for backups.
+- No automated rollback, backup, automatic remote self-update or multi-host orchestration in this alpha.
+- No telemetry; no secret/token storage.
+
+## Development
+
+```bash
+bash tests/test.sh
+bash scripts/build.sh
+```
+
+See [module development](docs/MODULES.md), [release workflow](docs/RELEASE.md) and the [roadmap](docs/ROADMAP.md).
+
+Please report reproducible bugs in GitHub Issues (when available) or ask in [Discord](https://discord.gg/automating). Redact personal paths, URLs, secrets and server details.
+
+MIT © 2026 Automating.

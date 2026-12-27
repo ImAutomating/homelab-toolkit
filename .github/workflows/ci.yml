@@ -1,0 +1,19 @@
+name: CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Syntax checks
+        run: find . -type f -name '*.sh' -print0 | xargs -0 -n1 bash -n
+      - name: ShellCheck
+        run: shellcheck -x homelab.sh scripts/build.sh tests/test.sh
+      - name: Mocked tests
+        run: bash tests/test.sh
+      - name: Verify standalone bundle
+        run: cd dist && sha256sum -c homelab.sha256
