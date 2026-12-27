@@ -24,7 +24,8 @@ HELP
 }
 self_update() {
     heading 'Toolkit updates'
-    say 'Automatic download and replacement are deliberately disabled in this alpha.'
+    say 'The custom-domain launcher fetches the current GitHub main snapshot every run.'
+    say 'Automatic replacement of an installed standalone script remains disabled.'
     say 'Build a reviewed tagged revision with scripts/build.sh, compare the bundle'
     say 'against an independently trusted SHA-256 checksum, then replace the installed'
     say 'command using sudo install -m 0755 dist/homelab /usr/local/bin/homelab.'

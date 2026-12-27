@@ -4,11 +4,19 @@
 
 A modular, interactive Linux maintenance utility for homelabs and small servers. One command opens a maintenance menu, finds installed applications and helps you review package updates before applying them.
 
-**Status: 0.1.0-alpha.2 — development preview.** Test on a disposable VM or snapshot-backed non-production system first. No production compatibility is claimed yet.
+**Status: 0.1.0-alpha.3 — development preview.** Test on a disposable VM or snapshot-backed non-production system first. No production compatibility is claimed yet.
 
 ## Getting started
 
-Review the source in this repository before running it. Clone using an account authorised to access the private repository:
+Review the [custom-domain launcher](cpanel/homelab.sh) and the source in this repository before running the development preview.
+
+Once the launcher is deployed, use:
+
+```bash
+bash <(curl -fsSL https://automating.pw/homelab.sh) --dry-run
+```
+
+The permanent launcher fetches the public main branch from GitHub on each invocation with no GitHub credentials needed. Review the current source before using it with elevated privileges. For a more controlled workflow, clone a reviewed commit:
 
 ```bash
 git clone https://github.com/ImAutomating/homelab-toolkit.git
@@ -33,13 +41,13 @@ sudo install -o root -g root -m 0755 dist/homelab /usr/local/bin/homelab
 homelab
 ```
 
-Use `sudo homelab` when you intend to apply an update. The project does not require a daemon, agent, account or telemetry. The cPanel alpha distribution is packaged by CI; see [distribution and deployment](docs/DISTRIBUTION.md). The website must be updated with the reviewed bundle before its launch URL works.
+Use `sudo homelab` when you intend to apply an update. The project does not require a daemon, agent, account or telemetry. CI packages the permanent launcher for a one-time deployment to cPanel; see [distribution and deployment](docs/DISTRIBUTION.md). Subsequent toolkit changes are delivered directly through GitHub.
 
 ## Menu
 
 ```text
 HOMELAB TOOLKIT
-By Automating | v0.1.0-alpha.2
+By Automating | v0.1.0-alpha.3
 ────────────────────────────────────────
 [1] Check available system updates
 [2] Refresh package indexes
@@ -98,13 +106,14 @@ System-wide APT upgrades may still upgrade installed database and application pa
 - Following approval, APT assumes yes for the approved operation, preserves locally modified dpkg/ucf configuration, and uses a noninteractive debconf frontend. The needrestart hook lists outstanding service restarts rather than prompting for them. Other maintainer scripts may still restart services or request input; no blanket unattended-update mode is provided.
 - Package operation exit status is recorded in private logs in `/var/log/homelab-toolkit`. APT's full output is not captured by these logs.
 - Basic disk space and package consistency checks are not a substitute for backups.
-- No automated rollback, backup, automatic remote self-update or multi-host orchestration in this alpha.
+- No automated rollback, backup, installed-binary self-updater or multi-host orchestration in this alpha. The custom-domain launcher fetches the current main snapshot each time.
 - No telemetry; no secret/token storage.
 
 ## Development
 
 ```bash
 bash tests/test.sh
+bash tests/test-launcher.sh
 bash scripts/build.sh
 ```
 

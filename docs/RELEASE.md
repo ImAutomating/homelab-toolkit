@@ -1,6 +1,6 @@
 # Bundle distribution and self-update
 
-The alpha is distributed as a standalone reviewed script rather than a bootstrap script. See [cPanel distribution](DISTRIBUTION.md) for deployment and verification.
+The alpha is distributed via a permanent custom-domain launcher that fetches main. See [cPanel distribution](DISTRIBUTION.md). A separately reviewed standalone script remains available for pinned or offline installation.
 
 1. Review the source and choose a full commit SHA or a verified signed release.
 2. Run ShellCheck and mocked tests, and test in disposable real Ubuntu and Debian VMs.
@@ -10,7 +10,7 @@ The alpha is distributed as a standalone reviewed script rather than a bootstrap
 6. Verify homelab version and homelab --dry-run check.
 
 Checksums built alongside the script detect accidental corruption but do not
-authenticate the publisher. Before public distribution, define a signed
+authenticate the publisher. Before stable distribution, define a signed
 release verification policy with an independently distributed trusted key.
 A future self-updater must verify authenticity and contents, require explicit
 approval and atomically replace only the installed toolkit command.

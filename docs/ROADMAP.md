@@ -19,4 +19,4 @@ SSH-based inventory, per-host groups, sequential opt-in updates and reports.
 
 ## 1.0 — stable public release
 Compatibility matrix, installation docs, release signing, migration tests,
-support procedures and public repository after maintainer approval.
+support procedures and production-ready signed releases. The source repository is publicly available during alpha development.

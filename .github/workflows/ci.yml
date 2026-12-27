@@ -12,9 +12,11 @@ jobs:
       - name: Syntax checks
         run: find . -type f -name '*.sh' -print0 | xargs -0 -n1 bash -n
       - name: ShellCheck
-        run: shellcheck -x homelab.sh scripts/build.sh tests/test.sh
+        run: shellcheck -x homelab.sh cpanel/homelab.sh scripts/build.sh scripts/package-cpanel.sh tests/test.sh tests/test-launcher.sh
       - name: Mocked tests
         run: bash tests/test.sh
+      - name: Permanent launcher tests
+        run: bash tests/test-launcher.sh
       - name: Verify standalone bundle
         run: cd dist && sha256sum -c homelab.sha256
       - name: Build and validate cPanel distribution
@@ -22,14 +24,14 @@ jobs:
           bash scripts/package-cpanel.sh
           temp=$(mktemp -d)
           trap 'rm -rf "$temp"' EXIT
-          unzip -q dist/Homelab-Toolkit-*-cPanel.zip -d "$temp"
-          (cd "$temp" && sha256sum -c homelab.sh.sha256)
+          unzip -q dist/Homelab-Toolkit-Launcher-cPanel.zip -d "$temp"
+          cmp cpanel/homelab.sh "$temp/homelab.sh"
           bash -n "$temp/homelab.sh"
-          test "$(bash "$temp/homelab.sh" version)" = "$(cat VERSION)"
+          test "$(unzip -Z1 dist/Homelab-Toolkit-Launcher-cPanel.zip)" = "homelab.sh"
       - name: Upload cPanel package
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: homelab-toolkit-cpanel
-          path: dist/Homelab-Toolkit-*-cPanel.zip
+          path: dist/Homelab-Toolkit-Launcher-cPanel.zip
           if-no-files-found: error
           retention-days: 30

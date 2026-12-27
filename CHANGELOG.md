@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-alpha.3 — 2026-12-27
+
+- cPanel now serves a permanent launcher; each invocation fetches the public GitHub main snapshot.
+- Added bounded HTTPS download, archive path/type validation, source syntax checks, argument forwarding and cleanup.
+- CI verifies the launcher with mock archives and generates a one-file cPanel package.
+- Updated distribution documentation; subsequent toolkit changes do not require cPanel uploads.
+
 ## 0.1.0-alpha.2 — 2026-12-27
 
 - One confirmation per system or targeted application package upgrade, after refreshing indexes and displaying the proposed changes.
