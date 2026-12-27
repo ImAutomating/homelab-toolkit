@@ -10,7 +10,7 @@ if bash homelab.sh unknown >/dev/null 2>&1; then fail_test 'unknown command'; fi
 if bash homelab.sh --nonsense >/dev/null 2>&1; then fail_test 'unknown flag'; fi
 if bash homelab.sh menu </dev/null >/dev/null 2>&1; then fail_test 'menu without tty'; fi
 
-VERSION=test
+VERSION='test'
 source core/common.sh
 source core/health.sh
 source modules/apt.sh
@@ -24,8 +24,11 @@ printf 'ID="ubuntu"\nPRETTY_NAME="Ubuntu test"\n' > "$tmp/os"
 expect_contains "$(os_field PRETTY_NAME "$tmp/os")" 'Ubuntu test'
 
 supported_apt() { return 0; }
+APT_MOCK_FAILURE='none'
 apt-get() {
     printf '%s\n' "$*" >> "$tmp/apt.calls"
+    if [[ "$APT_MOCK_FAILURE" == refresh && "$1" == -o ]]; then return 1; fi
+    if [[ "$APT_MOCK_FAILURE" == simulation && "$1" == -s ]]; then return 1; fi
     if [[ "$1" == -s ]]; then say 'SIMULATED'; else say 'MOCK'; fi
 }
 start_log() { printf 'LOG\n' >> "$tmp/log.calls"; }
@@ -54,11 +57,11 @@ apt_upgrade >/dev/null 2>&1
 
 # Failure paths: refresh/simulation failures block application.
 : > "$tmp/apt.calls"
-apt-get() { printf '%s\n' "$*" >> "$tmp/apt.calls"; return 1; }
+APT_MOCK_FAILURE='refresh'
 if apt_upgrade >/dev/null 2>&1; then fail_test 'failed refresh'; fi
 [[ "$(cat "$tmp/apt.calls")" == '-o APT::Update::Error-Mode=any update' ]] || fail_test 'continued after refresh failure'
 : > "$tmp/apt.calls"
-apt-get() { printf '%s\n' "$*" >> "$tmp/apt.calls"; [[ "$1" != -s ]]; }
+APT_MOCK_FAILURE='simulation'
 if apt_upgrade >/dev/null 2>&1; then fail_test 'failed simulation'; fi
 [[ "$(cat "$tmp/apt.calls")" == $'-o APT::Update::Error-Mode=any update\n-s --no-remove upgrade' ]] || fail_test 'continued after simulation failure'
 
